@@ -1,0 +1,178 @@
+{
+  "fs": {
+    ".gitignore":              {"content": "drafts/\n"},
+    "alice.epub":              {"size": 245760, "modified": "2026-03-15T10:30:00Z"},
+    "readme.txt":              {"size": 500,    "modified": "2026-03-20T15:00:00Z"},
+    "sci-fi/dune.epub":        {"size": 512000, "modified": "2026-02-01T08:00:00Z"},
+    "sci-fi/neuromancer.epub": {"size": 310000, "modified": "2026-01-10T12:00:00Z"},
+    "drafts/wip.epub":         {"size": 1024,   "modified": "2026-04-01T09:00:00Z"},
+    "node_modules/pkg/index.js": {"size": 100, "modified": "2026-01-01T00:00:00Z"},
+    ".git/config":             {"size": 200,    "modified": "2026-01-01T00:00:00Z"}
+  },
+  "tests": [
+    {
+      "name": "list all files (default, ignores applied)",
+      "query": {},
+      "expect": {
+        "entries": [
+          {"path": ".gitignore", "isDir": false},
+          {"path": "alice.epub", "isDir": false},
+          {"path": "node_modules/pkg/index.js", "isDir": false},
+          {"path": "readme.txt", "isDir": false},
+          {"path": "sci-fi/dune.epub", "isDir": false},
+          {"path": "sci-fi/neuromancer.epub", "isDir": false}
+        ],
+        "total": 6
+      },
+      "note": "drafts/ ignored by .gitignore, .git/ always ignored. node_modules/ NOT ignored because .gitignore exists (builtin list only used when no .gitignore)"
+    },
+    {
+      "name": "list all with no-ignore",
+      "query": {"noIgnore": true},
+      "expect": {
+        "entries": [
+          {"path": ".git/config", "isDir": false},
+          {"path": ".gitignore", "isDir": false},
+          {"path": "alice.epub", "isDir": false},
+          {"path": "drafts/wip.epub", "isDir": false},
+          {"path": "node_modules/pkg/index.js", "isDir": false},
+          {"path": "readme.txt", "isDir": false},
+          {"path": "sci-fi/dune.epub", "isDir": false},
+          {"path": "sci-fi/neuromancer.epub", "isDir": false}
+        ],
+        "total": 8
+      }
+    },
+    {
+      "name": "depth 1 — flat listing",
+      "query": {"maxDepth": 1},
+      "expect": {
+        "entries": [
+          {"path": ".gitignore", "isDir": false},
+          {"path": "alice.epub", "isDir": false},
+          {"path": "node_modules", "isDir": true},
+          {"path": "readme.txt", "isDir": false},
+          {"path": "sci-fi", "isDir": true}
+        ],
+        "total": 5
+      }
+    },
+    {
+      "name": "glob **/*.epub",
+      "query": {"globs": ["**/*.epub"]},
+      "expect": {
+        "entries": [
+          {"path": "alice.epub", "isDir": false},
+          {"path": "sci-fi/dune.epub", "isDir": false},
+          {"path": "sci-fi/neuromancer.epub", "isDir": false}
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "glob with negation",
+      "query": {"globs": ["**/*.epub", "!**/neuromancer*"]},
+      "expect": {
+        "entries": [
+          {"path": "alice.epub", "isDir": false},
+          {"path": "sci-fi/dune.epub", "isDir": false}
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "glob scoped to subdir pattern",
+      "query": {"globs": ["sci-fi/**"]},
+      "expect": {
+        "entries": [
+          {"path": "sci-fi/dune.epub", "isDir": false},
+          {"path": "sci-fi/neuromancer.epub", "isDir": false}
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "sort by modified desc with stat",
+      "query": {"globs": ["**/*.epub"], "sort": "modified", "descending": true, "stat": true},
+      "expect": {
+        "entries": [
+          {"path": "alice.epub",              "size": 245760, "modified": "2026-03-15T10:30:00Z"},
+          {"path": "sci-fi/dune.epub",        "size": 512000, "modified": "2026-02-01T08:00:00Z"},
+          {"path": "sci-fi/neuromancer.epub", "size": 310000, "modified": "2026-01-10T12:00:00Z"}
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "sort by size asc with stat",
+      "query": {"globs": ["**/*.epub"], "sort": "size", "stat": true},
+      "expect": {
+        "entries": [
+          {"path": "alice.epub",              "size": 245760},
+          {"path": "sci-fi/neuromancer.epub", "size": 310000},
+          {"path": "sci-fi/dune.epub",        "size": 512000}
+        ],
+        "total": 3
+      }
+    },
+    {
+      "name": "sort by name",
+      "query": {"sort": "name"},
+      "expect": {
+        "entries": [
+          {"path": ".gitignore", "isDir": false},
+          {"path": "alice.epub", "isDir": false},
+          {"path": "sci-fi/dune.epub", "isDir": false},
+          {"path": "node_modules/pkg/index.js", "isDir": false},
+          {"path": "sci-fi/neuromancer.epub", "isDir": false},
+          {"path": "readme.txt", "isDir": false}
+        ],
+        "total": 6
+      }
+    },
+    {
+      "name": "pagination: limit and offset",
+      "query": {"globs": ["**/*.epub"], "limit": 2, "offset": 1},
+      "expect": {
+        "entries": [
+          {"path": "sci-fi/dune.epub", "isDir": false},
+          {"path": "sci-fi/neuromancer.epub", "isDir": false}
+        ],
+        "total": 3,
+        "offset": 1,
+        "limit": 2
+      }
+    },
+    {
+      "name": "base scoped to subdir",
+      "query": {"base": "sci-fi"},
+      "expect": {
+        "entries": [
+          {"path": "dune.epub", "isDir": false},
+          {"path": "neuromancer.epub", "isDir": false}
+        ],
+        "total": 2
+      }
+    },
+    {
+      "name": "stat true includes size and modified",
+      "query": {"globs": ["alice.epub"], "stat": true},
+      "expect": {
+        "entries": [
+          {"path": "alice.epub", "size": 245760, "modified": "2026-03-15T10:30:00Z"}
+        ],
+        "total": 1
+      }
+    },
+    {
+      "name": "stat false — zero values for size/modified",
+      "query": {"globs": ["alice.epub"]},
+      "expect": {
+        "entries": [
+          {"path": "alice.epub", "size": 0}
+        ],
+        "total": 1
+      }
+    }
+  ]
+}
